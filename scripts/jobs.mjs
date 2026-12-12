@@ -412,27 +412,29 @@ async function executeProcessJob(command, filePath, options, apiKey, baseUrl, en
     form.append("targetFormat", options.format || options["target-format"] || "word");
   }
 
-  // Submit job with Idempotency-Key
-  const { uploadJob } = await import('./jobs-upload.mjs');
+  const { uploadJob } = await import("./jobs-upload.mjs");
+  const uploadId = options["upload-id"] || randomUUID();
+  if (typeof uploadId !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(uploadId)) {
+    throw new Error("--upload-id requires a UUID");
+  }
   const submitRes = await uploadJob(`${baseUrl}${endpoint}`, form, {
-    Authorization: `Bearer ${apiKey}`, 'Idempotency-Key': options['upload-id'] || randomUUID(),
+    Authorization: `Bearer ${apiKey}`, "Idempotency-Key": uploadId,
   });
+  const resume = submitRes.status >= 500 || submitRes.status === 408
+    ? ` Retry the same input with --upload-id ${uploadId}.`
+    : "";
 
   const submitText = await submitRes.text();
   let submitBody;
   try {
     submitBody = submitText ? JSON.parse(submitText) : {};
   } catch {
-    throw new Error(`HTTP ${submitRes.status}: Non-JSON response`);
+    throw new Error(`HTTP ${submitRes.status}: Non-JSON response${resume}`);
   }
 
   if (!submitRes.ok || submitBody.success === false) {
-    throw new Error(
-      submitBody.message ||
-        submitBody.error?.message ||
-        submitBody.error ||
-        `HTTP ${submitRes.status}`,
-    );
+    const message = submitBody.message || submitBody.error?.message || submitBody.error || `HTTP ${submitRes.status}`;
+    throw new Error(`${message}${resume}`);
   }
 
   const taskId = String(submitBody.id ?? submitBody.task_id ?? submitBody.legacy_task_id ?? "");
@@ -556,6 +558,7 @@ export async function main(rawArgs = process.argv.slice(2), env = process.env) {
         convert: "jobs.mjs convert <file> [--format word|docx|html|pdf|latex|tex]",
       },
       options: {
+        "--upload-id": "Reuse a UUID to resume the same submission",
         "--output-dir, -o": "Output directory",
         "--base-url": "API base URL (default: https://www.kolmopdf.com)",
       },

@@ -4,6 +4,11 @@ All notable changes to the standalone KolmoPDF skill distribution are documented
 
 ## [Unreleased]
 
+## [1.2.6] - 2026-12-12
+
+- Validate `--upload-id` and show how to resume an interrupted submission on transient HTTP errors.
+- Document task lookup, multiple Markdown outputs and DOCX handling.
+
 ## [1.2.2] - 2026-09-21
 
 ### Fixed

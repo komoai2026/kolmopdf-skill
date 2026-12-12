@@ -12,7 +12,9 @@ Full parameter reference for KolmoPDF tools / Jobs API v1. This file is not auto
 | Translate PDF | `translate <file>`; `--from`, `--to`, `--mode`, `--image-translation`, `--table-translation` |
 | Convert | `convert <file>`; `--format` |
 
-All processing commands accept `--output-dir`; otherwise the helper uses `KOLMOPDF_OUTPUT_DIR` or `~/kolmopdf-output/<task_id>`. The API key is read only from `KOLMOPDF_API_KEY`.
+All three processing commands accept `--output-dir` and `--upload-id <UUID>`. MCP uses `output_subdir` and `upload_id`. Reuse an upload ID only with the same operation, API key, file and options. After acceptance, query the returned task ID instead.
+
+The helper reads `KOLMOPDF_API_KEY` from its environment. Unless `--output-dir` is set, it writes to `<KOLMOPDF_OUTPUT_DIR>/<task_id>` or `~/kolmopdf-output/<task_id>`.
 
 ## Jobs API parse (`POST /api/v1/jobs/parse`) / `kolmopdf_parse_pdf`
 
@@ -44,7 +46,7 @@ Cost: parse only = `pages × 2`; parse + translate = `pages × 3`. Enrichment is
 | Case | Download |
 | --- | --- |
 | No sidecars, `images_as_url=false` | ZIP (md + images) or single md |
-| No sidecars, `images_as_url=true` | Single markdown (public image URLs) |
+| No sidecars, `images_as_url=true` | Single Markdown or ZIP of multiple Markdown files, with public image URLs |
 | Sidecars produced (any `images_as_url`) | **ZIP**: primary parse entry + `outline.md` / `summary.md` / `enrichment_meta.json` / … |
 
 Result metadata contains `filename`, `kind`, `content_type`, and ZIP `files`. PDF translation returns a ZIP when both layout modes are requested.
@@ -102,4 +104,4 @@ Cost: 1 credit/task.
 └── ...
 ```
 
-Primary markdown is chosen by heuristic (longest non-sidecar `.md`), not “first entry in ZIP”.
+MCP ranks Markdown entries by filename and size, preferring the original document over sidecars and translated variants. For a translated result, select the requested variant in the output directory.

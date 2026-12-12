@@ -64,7 +64,7 @@ node "<HELPER_PATH>" convert "/absolute/path/to/doc.md" --format docx
 
 The helper creates one idempotent job, polls every 3 seconds for up to `KOLMOPDF_MAX_POLL_MINUTES` (default 30), downloads using the server filename, checks ZIP/PDF magic bytes, and writes JSON to stdout. Outputs default to `~/kolmopdf-output/<task_id>/`; override with `KOLMOPDF_OUTPUT_DIR` or `--output-dir`. If `extracted=false`, keep the downloaded archive and extract it once with the platform's archive tool; do not rerun the paid job.
 
-Use `status <task_id>` after a timeout:
+For an interrupted upload, reuse the reported UUID with `upload_id` (MCP) or `--upload-id <UUID>` (helper) and the same key, file and options. Files over 2 MiB can resume at confirmed chunks. Once you have a task ID, use `kolmopdf_get_task_status` or `status <task_id>` instead of creating another job:
 
 ```bash
 node "<HELPER_PATH>" status "job_..."
@@ -83,4 +83,4 @@ Return output paths for conversion tasks. For reading tasks, deliver the request
 - **401 / missing key:** configure `KOLMOPDF_API_KEY` using the API key page.
 - **402 / insufficient credits:** report the required credits and account top-up guidance.
 - **Page/file limit:** split the input into supported sizes.
-- **File type mismatch or opening error:** inspect the downloaded file signature (`PK` = ZIP, `%PDF` = PDF), correct its extension, and open/extract the existing result.
+- **File type mismatch:** check the server filename and result kind. A `PK` header can mean a DOCX document or a ZIP archive. Keep Word files as `.docx`.
